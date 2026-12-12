@@ -367,7 +367,7 @@ function computeResults(a){
 const PART=[0,1].concat(SCALES.slice(1).map(()=>2));
 const ROUNDS=['ติดตามผลครั้งที่ 1','ติดตามผลครั้งที่ 2','ติดตามผลครั้งที่ 3'];
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const stepIds=[['email','round'].concat(P.map(f=>f.id))].concat(SCALES.map(s=>{let n=0;const ids=[];s.groups.forEach(g=>g.items.forEach(()=>ids.push(s.key+(++n))));return ids;}));
+const stepIds=[['round'].concat(P.map(f=>f.id))].concat(SCALES.map(s=>{let n=0;const ids=[];s.groups.forEach(g=>g.items.forEach(()=>ids.push(s.key+(++n))));return ids;}));
 const ALL=stepIds.flat();
 
 class Component extends DCLogic {
@@ -453,7 +453,7 @@ class Component extends DCLogic {
       if(!url){console.warn('sheetUrl not set — answers not sent',payload);return finish();}
       this.setState({submitting:true,sendError:'',prev:null});
       const email=answers.email||'';
-      const getPrev=email?fetch(url+'?action=prev&email='+encodeURIComponent(email)).then(r=>r.json()).then(d=>{if(d&&d.ok)this.setState({prev:d},this.save);}).catch(()=>{}):Promise.resolve();
+      const getPrev=false?fetch(url+'?action=prev&email='+encodeURIComponent(email)).then(r=>r.json()).then(d=>{if(d&&d.ok)this.setState({prev:d},this.save);}).catch(()=>{}):Promise.resolve();
       getPrev.then(()=>fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}))
         .then(finish)
         .catch(()=>this.setState({submitting:false,sendError:'ส่งข้อมูลไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง'}));
@@ -2683,7 +2683,6 @@ input:focus{outline:2px solid #C8457C;outline-offset:1px}
         <button sc-camel-on-click="{{ md.onClick }}" style="font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid {{ md.bd }};background:{{ md.bg }};color:{{ md.fg }}">{{ md.label }}</button>
       </sc-for>
     </div>
-    <sc-if value="{{ isFollow }}"><div style="font-size:14px;line-height:1.7;color:#2F66B0;background:#E3EDFB;border-radius:10px;padding:10px 14px">สำหรับผู้ที่เคยตอบแบบสอบถามแล้ว โปรดใช้อีเมลเดียวกับที่ใช้ในครั้งแรก เพื่อให้ผู้วิจัยเปรียบเทียบผลได้</div></sc-if>
   </div>
   </sc-if>
 </header>
@@ -2704,14 +2703,6 @@ input:focus{outline:2px solid #C8457C;outline-offset:1px}
   <div style="display:flex;flex-direction:column;gap:8px">
     <h2 style="margin:0;font-family:'Anuphan',sans-serif;font-size:22px;font-weight:600">ตอนที่ 1 ข้อมูลส่วนบุคคลของผู้ตอบแบบสอบถาม</h2>
     <p style="margin:0;font-size:14px;color:#5E6869;line-height:1.7">คำชี้แจง โปรดเลือกคำตอบที่ตรงกับความเป็นจริงของท่าน</p>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:10px;padding-top:22px;border-top:1px solid #ECEDF6">
-    <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
-      <span style="font-size:15px;font-weight:600">อีเมล</span>
-      <span style="font-size:12px;color:#B8322F">{{ emailMissing }}</span>
-    </div>
-    <input type="email" inputmode="email" autocomplete="email" value="{{ emailValue }}" sc-camel-on-change="{{ onEmail }}" placeholder="name@example.com" style="font-family:inherit;font-size:15px;padding:12px 14px;min-height:46px;border:1px solid #D5D8EA;border-radius:10px;background:#FAFAFE;max-width:420px;width:100%">
-    <span style="font-size:12px;color:#6B7577;line-height:1.6">ใช้เพื่อเชื่อมผลกับการติดตามผลครั้งถัดไปเท่านั้น</span>
   </div>
   <sc-if value="{{ isFollow }}">
     <div style="display:flex;flex-direction:column;gap:12px;padding-top:22px;border-top:1px solid #ECEDF6">
@@ -2805,7 +2796,6 @@ input:focus{outline:2px solid #C8457C;outline-offset:1px}
   <div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:18px;text-align:left">
     <h3 style="margin:0 0 4px;font-family:'Anuphan',sans-serif;font-size:18px;font-weight:600;color:#2F66B0">ผลการประเมินของท่าน</h3>
     <sc-if value="{{ hasPrev }}"><div style="font-size:14px;color:#2F66B0;background:#E3EDFB;border-radius:10px;padding:10px 14px;line-height:1.6">{{ prevTitle }}</div></sc-if>
-    <sc-if value="{{ noPrev }}"><div style="font-size:14px;color:#5E6869;background:#ECEDF6;border-radius:10px;padding:10px 14px;line-height:1.6">ไม่พบผลรอบก่อนของอีเมลนี้ จึงยังเปรียบเทียบไม่ได้</div></sc-if>
     <sc-for list="{{ results }}" as="r" hint-placeholder-count="1">
       <div style="border:1px solid #E2E4F2;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
@@ -2907,7 +2897,7 @@ function computeResults(a){
 const PART=[0,1].concat(SCALES.slice(1).map(()=>2));
 const ROUNDS=['ติดตามผลครั้งที่ 1','ติดตามผลครั้งที่ 2','ติดตามผลครั้งที่ 3'];
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const stepIds=[['email','round'].concat(P.map(f=>f.id))].concat(SCALES.map(s=>{let n=0;const ids=[];s.groups.forEach(g=>g.items.forEach(()=>ids.push(s.key+(++n))));return ids;}));
+const stepIds=[['round'].concat(P.map(f=>f.id))].concat(SCALES.map(s=>{let n=0;const ids=[];s.groups.forEach(g=>g.items.forEach(()=>ids.push(s.key+(++n))));return ids;}));
 const ALL=stepIds.flat();
 
 class Component extends DCLogic {
@@ -2993,7 +2983,7 @@ class Component extends DCLogic {
       if(!url){console.warn('sheetUrl not set — answers not sent',payload);return finish();}
       this.setState({submitting:true,sendError:'',prev:null});
       const email=answers.email||'';
-      const getPrev=email?fetch(url+'?action=prev&email='+encodeURIComponent(email)).then(r=>r.json()).then(d=>{if(d&&d.ok)this.setState({prev:d},this.save);}).catch(()=>{}):Promise.resolve();
+      const getPrev=false?fetch(url+'?action=prev&email='+encodeURIComponent(email)).then(r=>r.json()).then(d=>{if(d&&d.ok)this.setState({prev:d},this.save);}).catch(()=>{}):Promise.resolve();
       getPrev.then(()=>fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}))
         .then(finish)
         .catch(()=>this.setState({submitting:false,sendError:'ส่งข้อมูลไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง'}));
