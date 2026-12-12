@@ -449,7 +449,7 @@ class Component extends DCLogic {
       const results=computeResults(answers);
       results.forEach(x=>{payload['score_'+x.key]=x.raw;payload['level_'+x.key]=x.level;});
       const wasFollow=isFollow;
-      const finish=()=>{this.setState({step:DONE,attempted:false,submitting:false,sendError:'',answers:{},specify:{},results,doneFollow:wasFollow,mode:'base'},this.save);window.scrollTo(0,0);};
+      const finish=()=>{this.setState({step:DONE,attempted:false,submitting:false,sendError:'',answers:{},specify:{},results,doneFollow:wasFollow,mode:'base',critOpen:true},this.save);window.scrollTo(0,0);};
       if(!url){console.warn('sheetUrl not set — answers not sent',payload);return finish();}
       this.setState({submitting:true,sendError:'',prev:null});
       const email=answers.email||'';
@@ -470,7 +470,18 @@ class Component extends DCLogic {
       prevVis:step>0?'visible':'hidden',
       nextLabel:step<DONE-1?'ถัดไป':(this.state.submitting?'กำลังส่ง…':'ส่งแบบสอบถาม'),
       goPrev:()=>this.go(Math.max(0,step-1)),goNext,
-      restart:()=>{this.setState({step:0,mode:'base',answers:{},specify:{},attempted:false,results:null},this.save);window.scrollTo(0,0);}
+      critOpen:!!this.state.critOpen&&step===DONE,
+      critScore:((this.state.results||[])[0]||{}).value||'',
+      critLevel:((this.state.results||[])[0]||{}).level||'',
+      ...(()=>{const raw=Number(((this.state.results||[])[0]||{}).raw);const i=isNaN(raw)?0:raw<=20?0:raw<=40?1:2;
+        const A=[
+          {h:'คำแนะนำ: ดูแลตัวเองต่อเนื่อง',t:['รักษาสมดุลการเรียน การพักผ่อน และการนอนหลับให้เพียงพอ','ทำกิจกรรมที่ชอบและใช้เวลากับเพื่อนหรือครอบครัวอย่างสม่ำเสมอ','สังเกตอาการของตนเอง หากเริ่มเหนื่อยล้ามากขึ้นให้รีบปรับการใช้ชีวิต']},
+          {h:'คำแนะนำ: เริ่มมีสัญญาณเตือน ควรปรับการใช้ชีวิต',t:['จัดลำดับความสำคัญของงานและวางแผนเวลา แบ่งงานใหญ่เป็นส่วนย่อย','ให้เวลากับการพักผ่อน การนอนหลับ และการออกกำลังกายมากขึ้น','พูดคุยระบายความรู้สึกกับเพื่อน ครอบครัว หรืออาจารย์ที่ปรึกษา','หากยังรู้สึกเหนื่อยล้าต่อเนื่อง ควรขอรับคำปรึกษาจากหน่วยให้คำปรึกษาของสถาบัน']},
+          {h:'คำแนะนำ: ควรขอรับความช่วยเหลือ',t:['ควรปรึกษาอาจารย์ที่ปรึกษาหรือหน่วยให้คำปรึกษาของสถาบันโดยเร็ว ไม่ควรรับมือเพียงลำพัง','แจ้งคนใกล้ชิดที่ไว้ใจให้รับรู้ถึงความรู้สึกและความเหนื่อยล้าที่เกิดขึ้น','ลดภาระงานที่ไม่จำเป็นชั่วคราว และให้ความสำคัญกับการพักผ่อน','สามารถโทรปรึกษาสายด่วนสุขภาพจิต 1323 ได้ตลอด 24 ชั่วโมง']}];
+        return {critHead:A[i].h,critTips:A[i].t.map(t=>({t}))};})(),
+      openCrit:()=>this.setState({critOpen:true}),
+      closeCrit:()=>this.setState({critOpen:false}),
+      restart:()=>{this.setState({step:0,mode:'base',answers:{},specify:{},attempted:false,results:null,critOpen:false},this.save);window.scrollTo(0,0);}
     };
   }
 }
@@ -2821,6 +2832,21 @@ input:focus{outline:2px solid #C8457C;outline-offset:1px}
 
 </div>
 </div>
+<sc-if value="{{ critOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;z-index:50;background:rgba(30,42,44,.45);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div role="dialog" aria-modal="true" aria-labelledby="crit-h" style="background:#FFFFFF;border-radius:16px;max-width:460px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:28px 22px 22px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.18)">
+    <h2 id="crit-h" style="margin:0;font-family:'Anuphan',sans-serif;font-size:17px;font-weight:600;color:#5E6869">ภาวะหมดไฟในการเรียนของท่านอยู่ใน</h2>
+    <div style="font-family:'Anuphan',sans-serif;font-size:26px;font-weight:600;line-height:1.3;color:#C8457C">{{ critLevel }}</div>
+    <div style="width:100%;text-align:left;background:#F5F6FC;border-radius:12px;padding:14px 16px;margin-top:6px;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:600;color:#2F66B0">{{ critHead }}</div>
+      <sc-for list="{{ critTips }}" as="tip" hint-placeholder-count="3">
+        <div style="display:flex;gap:8px;font-size:14px;line-height:1.65;color:#1E2A2C"><span style="flex:none;color:#C8457C">•</span><span>{{ tip.t }}</span></div>
+      </sc-for>
+    </div>
+    <button sc-camel-on-click="{{ closeCrit }}" style="margin-top:10px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:46px;padding:0 32px;border-radius:999px;border:none;background:#C8457C;color:#FFFFFF">ปิด</button>
+  </div>
+</div>
+</sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;requireAll&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;sheetUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://script.google.com/macros/s/AKfycbwqvFaX2I5s3NigKZWngYoE3lPQ3WvtrzZTq4B-7i67gWAehQiXn4bDW-OWc-jaAiAiqA/exec&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 const ACC='#C8457C', INK='#1E2A2C', LINE='#D5D8EA', KEY='nsb-survey-v4';
@@ -2963,7 +2989,7 @@ class Component extends DCLogic {
       const results=computeResults(answers);
       results.forEach(x=>{payload['score_'+x.key]=x.raw;payload['level_'+x.key]=x.level;});
       const wasFollow=isFollow;
-      const finish=()=>{this.setState({step:DONE,attempted:false,submitting:false,sendError:'',answers:{},specify:{},results,doneFollow:wasFollow,mode:'base'},this.save);window.scrollTo(0,0);};
+      const finish=()=>{this.setState({step:DONE,attempted:false,submitting:false,sendError:'',answers:{},specify:{},results,doneFollow:wasFollow,mode:'base',critOpen:true},this.save);window.scrollTo(0,0);};
       if(!url){console.warn('sheetUrl not set — answers not sent',payload);return finish();}
       this.setState({submitting:true,sendError:'',prev:null});
       const email=answers.email||'';
@@ -2984,7 +3010,18 @@ class Component extends DCLogic {
       prevVis:step>0?'visible':'hidden',
       nextLabel:step<DONE-1?'ถัดไป':(this.state.submitting?'กำลังส่ง…':'ส่งแบบสอบถาม'),
       goPrev:()=>this.go(Math.max(0,step-1)),goNext,
-      restart:()=>{this.setState({step:0,mode:'base',answers:{},specify:{},attempted:false,results:null},this.save);window.scrollTo(0,0);}
+      critOpen:!!this.state.critOpen&&step===DONE,
+      critScore:((this.state.results||[])[0]||{}).value||'',
+      critLevel:((this.state.results||[])[0]||{}).level||'',
+      ...(()=>{const raw=Number(((this.state.results||[])[0]||{}).raw);const i=isNaN(raw)?0:raw<=20?0:raw<=40?1:2;
+        const A=[
+          {h:'คำแนะนำ: ดูแลตัวเองต่อเนื่อง',t:['รักษาสมดุลการเรียน การพักผ่อน และการนอนหลับให้เพียงพอ','ทำกิจกรรมที่ชอบและใช้เวลากับเพื่อนหรือครอบครัวอย่างสม่ำเสมอ','สังเกตอาการของตนเอง หากเริ่มเหนื่อยล้ามากขึ้นให้รีบปรับการใช้ชีวิต']},
+          {h:'คำแนะนำ: เริ่มมีสัญญาณเตือน ควรปรับการใช้ชีวิต',t:['จัดลำดับความสำคัญของงานและวางแผนเวลา แบ่งงานใหญ่เป็นส่วนย่อย','ให้เวลากับการพักผ่อน การนอนหลับ และการออกกำลังกายมากขึ้น','พูดคุยระบายความรู้สึกกับเพื่อน ครอบครัว หรืออาจารย์ที่ปรึกษา','หากยังรู้สึกเหนื่อยล้าต่อเนื่อง ควรขอรับคำปรึกษาจากหน่วยให้คำปรึกษาของสถาบัน']},
+          {h:'คำแนะนำ: ควรขอรับความช่วยเหลือ',t:['ควรปรึกษาอาจารย์ที่ปรึกษาหรือหน่วยให้คำปรึกษาของสถาบันโดยเร็ว ไม่ควรรับมือเพียงลำพัง','แจ้งคนใกล้ชิดที่ไว้ใจให้รับรู้ถึงความรู้สึกและความเหนื่อยล้าที่เกิดขึ้น','ลดภาระงานที่ไม่จำเป็นชั่วคราว และให้ความสำคัญกับการพักผ่อน','สามารถโทรปรึกษาสายด่วนสุขภาพจิต 1323 ได้ตลอด 24 ชั่วโมง']}];
+        return {critHead:A[i].h,critTips:A[i].t.map(t=>({t}))};})(),
+      openCrit:()=>this.setState({critOpen:true}),
+      closeCrit:()=>this.setState({critOpen:false}),
+      restart:()=>{this.setState({step:0,mode:'base',answers:{},specify:{},attempted:false,results:null,critOpen:false},this.save);window.scrollTo(0,0);}
     };
   }
 }
